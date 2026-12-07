@@ -3317,7 +3317,7 @@ function renderQrSvg(text, size) {
         topbar,
         overview,
         error ? h('div', { key: 'err', className: 'wl-error' }, `${t('failed')}：${error}`) : null,
-        tabRow,
+        session ? tabRow : null,
         h('div', { key: 'body', className: 'wl-body', role: 'tabpanel' }, body),
         h('p', { key: 'foot', className: 'wl-foot' }, t('hint')),
       ]);
