@@ -1,0 +1,11 @@
+# 本项目 runtime/ 脚本所需 Python 依赖。
+# 解释器路径在插件配置里：pythonPath（edge 链路/播放）、ttsServerPy（qwen3 常驻服务）。
+
+# 默认 edge TTS 链路（runtime/say.py）
+edge-tts
+
+# ── qwen3-tts 链路（runtime/qwen3_tts_cli.py / qwen3_tts_server.py），按需安装 ──
+# 体积较大，本机已有独立环境 .venv-qwen3tts 可复用，不必在本 venv 重复安装：
+# torch
+# soundfile
+# qwen-tts   # 一般从本地源码 _ref-qwen3-tts 以可编辑模式安装；模型权重在 models/
