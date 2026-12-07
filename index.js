@@ -20,6 +20,7 @@ import { createStage } from './lib/stage.js';
 import { diagnose } from './lib/diagnostics.js';
 import { createTools } from './lib/tools.js';
 import { createPetBridge } from './lib/petBridge.js';
+import { createBiliLogin } from './lib/biliLogin.js';
 import { registerHttp } from './lib/http.js';
 
 export const name = 'whale-live';
@@ -37,6 +38,7 @@ export async function apply(ctx, config = {}) {
   const stage = createStage(settings, avatar, ctx.logger);
   const voice = createVoice(settings, store, ctx.logger, avatar);
   const petBridge = createPetBridge(settings, ctx.logger);
+  const biliLogin = createBiliLogin(ctx.logger);
   const watchApi = {};
 
   /** 面板保存配置：写 config.json，并重读弹幕源（房号 / 凭据）。 */
@@ -54,7 +56,7 @@ export async function apply(ctx, config = {}) {
       for (const tool of tools) disposers.push(ctx.tools.register(tool));
       const disposeHttp = registerHttp(ctx, {
         store, danmaku, voice, avatar, stage, watchApi, diagnose, petBridge,
-        config: settings, configStore, updateSettings, logger: ctx.logger,
+        config: settings, configStore, updateSettings, biliLogin, logger: ctx.logger,
       });
       if (disposeHttp) disposers.push(disposeHttp);
       disposers.push(() => voice.dispose());
