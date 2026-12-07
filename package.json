@@ -1,0 +1,69 @@
+{
+  "name": "dsh-whale-liver",
+  "version": "0.6.2",
+  "description": "直播台（一键开播版）：面板内体检引导、填表保存、一键开播；场次记录、B 站弹幕监控与回复、可插拔 TTS（edge-tts / qwen3-tts 常驻服务）、dsh-pet 形象桥接、弹幕节流过滤、VTube Studio 皮套桥、入忆候选队列。后端契约与 dsh-whale-live 0.3.3 一致。",
+  "type": "module",
+  "main": "./index.js",
+  "icon": "./icon.svg",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib",
+    "runtime",
+    "scripts",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": []
+    },
+    "compatibility": {
+      "dsh": ">=0.2.1-rc.2 <0.5.0",
+      "node": ">=20",
+      "profiles": [
+        "desktop",
+        "web"
+      ]
+    }
+  },
+  "engines": {
+    "node": ">=20",
+    "dsh": ">=0.2.1-rc.2 <0.5.0"
+  },
+  "os": [
+    "win32"
+  ],
+  "scripts": {
+    "check": "node --check index.js && node --check client.js",
+    "test": "node --test test/*.test.mjs"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "cordis-plugin",
+    "bilibili",
+    "live",
+    "vtube-studio",
+    "edge-tts",
+    "persona"
+  ],
+  "license": "MIT"
+}

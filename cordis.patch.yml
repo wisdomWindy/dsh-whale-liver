@@ -1,0 +1,66 @@
+# dsh-whale-liver bundle patch.
+#
+# 一行主机插件：直播场次、意识/观察两本人设文件、B 站弹幕、edge-tts 说话、
+# 入忆候选队列，外加给左侧栏面板用的同源 JSON API。
+#
+# 条目 name 必须等于 package.json 的包名（激活器按它做 ESM 导入）；
+# id 是 cordis 服务标识，与 index.js 的 export name 一致。
+#
+# 所有路径默认留空：空 = 落到 ~/.dsh/whale-live。房号留空 = 不连任何房间。
+# 日常配置都在面板向导里填写并保存到 <dataDir>/config.json，不必手编本文件。
+- insert:
+    - id: whale-live
+      name: 'dsh-whale-liver'
+      config:
+        # B 站直播间号与显示名；0 = 不连任何房间
+        roomId: 0
+        roomName: ''
+        # 空 = ~/.dsh/whale-live
+        dataDir: ''
+        # B 站登录凭据 JSON（你自己账号的），空 = 不连弹幕
+        credentialFile: ''
+        # 跑 runtime/say.py 的 Python；空 = 用 PATH 上的 python
+        pythonPath: ''
+        # 浏览器标签页桥目录（可选，空 = 不启用）
+        vtubeDir: ''
+        # 皮套：VTube Studio 的插件端口与 Steam app id
+        vtsPort: 8001
+        vtsSteamApp: '1325860'
+        # 外部程序路径（可选，空 = 不自动拉起）
+        obsPath: ''
+        livehimePath: ''
+        vtsPath: ''
+        stageWaitSec: 90
+        openRoomPage: true
+        # 说话：默认 edge-tts（零配置）；火山 TTS 作为可选后端，配置放在
+        #   <dataDir>/volc.json，或用环境变量 DSH_WHALE_LIVE_VOLC 指定路径。
+        voice: zh-CN-XiaoyiNeural
+        rate: '+8%'
+        pitch: '+4Hz'
+        listenWaitSec: 45
+        # 直播间人设：一段纯文本，open 时作为「你是谁」注入。
+        # 留空 = 中性说明；建议先写「名字 / 称呼 / 说话方式 / 边界」。
+        persona: ''
+        # 说话后端：edge（默认零配置）/ command（外部命令行脚本，如 qwen3-tts）
+        ttsBackend: 'edge'
+        ttsCommand: ''
+        # 参数模板占位：{text} {voice} {out} {model} {language} {rate} {pitch}；文本走 stdin 时不传 {text}
+        ttsArgs: ''
+        ttsStdin: false
+        ttsOutFormat: 'auto'
+        # qwen3-tts：模型本地目录或 ModelScope/HF 仓库 id；语言；可选风格指令
+        ttsModel: ''
+        ttsLanguage: 'Chinese'
+        ttsInstruct: ''
+        # 常驻服务：地址 + 拉起服务用的 venv python.exe
+        ttsServerUrl: 'http://127.0.0.1:8799'
+        ttsServerPy: ''
+        # dsh-pet 形象桥接：开启后把开播/弹幕/播报事件转发到本机桌宠
+        # petId = dsh-pet 配置里的 pets[].id（默认主宠物 main）；地址留空 = 同源跟随宿主
+        petBridgeEnabled: false
+        petId: 'main'
+        petBridgeUrl: ''
+        # 弹幕加固：过滤本人发言、短时去重、同一用户被叫醒的最小间隔（秒）
+        filterSelf: true
+        dedupeSeconds: 8
+        replyGapSec: 6
