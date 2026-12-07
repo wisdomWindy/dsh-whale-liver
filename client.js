@@ -2765,6 +2765,16 @@ function renderQrSvg(text, size) {
         if (qrTimer.current) { clearInterval(qrTimer.current); qrTimer.current = null; }
       }, []);
 
+      const config = setup?.config ?? state?.config ?? {};
+
+      const loadRoomInfo = useCallback(async () => {
+        if (!config.roomId) { setRoomInfo(null); return; }
+        try {
+          const data = await getJson('/room');
+          if (alive.current) setRoomInfo(data);
+        } catch { /* 拉不到不打断 */ }
+      }, [config.roomId]);
+
       const pollQr = useCallback(async (key) => {
         try {
           const data = await getJson(`/bili/qrcode/status?qrcode_key=${encodeURIComponent(key)}`);
@@ -2800,16 +2810,6 @@ function renderQrSvg(text, size) {
       }, [pollQr, stopQrPolling, t]);
 
       useEffect(() => () => { stopQrPolling(); }, [stopQrPolling]);
-
-      const config = setup?.config ?? state?.config ?? {};
-
-      const loadRoomInfo = useCallback(async () => {
-        if (!config.roomId) { setRoomInfo(null); return; }
-        try {
-          const data = await getJson('/room');
-          if (alive.current) setRoomInfo(data);
-        } catch { /* 拉不到不打断 */ }
-      }, [config.roomId]);
 
       useEffect(() => { loadRoomInfo(); }, [loadRoomInfo]);
 
