@@ -2911,11 +2911,11 @@ function renderQrSvg(text, size) {
       /* ── 表单字段控件 ── */
       const setField = (key, value) => setDraft((prev) => ({ ...prev, [key]: value }));
 
-      const textField = (key, label, placeholder, type = 'text') => h('label', { key, className: 'wl-field' }, [
+      const textField = (key, label, placeholder, type = 'text', readOnly = false) => h('label', { key, className: 'wl-field' }, [
         h('span', { key: 'l', className: 'wl-field-label' }, label),
         h('input', {
           key: 'i', type, className: 'wl-input', value: draft[key] ?? '',
-          placeholder, onChange: (e) => setField(key, e.target.value),
+          placeholder, readOnly, onChange: (e) => setField(key, e.target.value),
         }),
       ]);
 
@@ -2937,7 +2937,7 @@ function renderQrSvg(text, size) {
           h('span', { key: 'row', className: 'wl-path-row' }, [
             h('input', {
               key: 'i', type: 'text', className: 'wl-input', value: draft[key] ?? '',
-              placeholder, onChange: (e) => setField(key, e.target.value),
+              placeholder, readOnly: true, onChange: (e) => setField(key, e.target.value),
             }),
             h('button', { key: 'b', type: 'button', className: 'wl-btn sm', disabled: picking, onClick: onBrowse }, picking ? '…' : t('browse')),
           ]),
@@ -3097,8 +3097,8 @@ function renderQrSvg(text, size) {
 
         sectionCard('card-room', t('sectionRoom'), '', [
           h('div', { key: 'row', className: 'wl-fields' }, [
-            textField('roomId', t('fieldRoomId'), '例如 1234567', 'number'),
-            textField('roomName', t('fieldRoomName'), '直播标题（可选）'),
+            textField('roomId', t('fieldRoomId'), '例如 1234567', 'number', true),
+            textField('roomName', t('fieldRoomName'), '直播标题（可选）', '', true),
           ]),
           roomInfo ? h('div', { key: 'info', className: 'wl-room-info' }, [
             h('div', { key: 'title', className: 'wl-room-info-title' }, roomInfo.title || '（无标题）'),
@@ -3420,6 +3420,7 @@ function renderQrSvg(text, size) {
 .wl-path-row .wl-input{flex:1;min-width:0}
 .wl-path-row .wl-btn{flex:none}
 .wl-input:focus{border-color:var(--wl-brand);box-shadow:0 0 0 3px rgba(109,139,255,.18),0 0 14px rgba(109,139,255,.22);outline:none}
+.wl-input[readonly]{background:rgba(9,13,32,.5);color:var(--wl-text-2);cursor:default}
 .wl-textarea{resize:vertical;font-family:inherit;line-height:1.6}
 .wl-cred-state{font-size:12px;border-radius:9px;padding:7px 10px;border:1px solid transparent}
 .wl-room-info{margin-top:10px;display:flex;flex-direction:column;gap:4px;padding:9px 11px;border:1px solid var(--wl-line);border-radius:10px;background:rgba(13,18,44,.4)}
