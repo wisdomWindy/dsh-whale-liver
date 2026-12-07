@@ -2297,6 +2297,8 @@ function renderQrSvg(text, size) {
         missingBlocking: '还有必需项未完成',
         save: '保存',
         saved: '已保存',
+        browse: '浏览…',
+        pickFailed: '选择路径失败',
         sectionRoom: '直播间（必需）',
         sectionCred: 'B 站凭据（可选）',
         sectionVoice: '语音（可选）',
@@ -2304,6 +2306,10 @@ function renderQrSvg(text, size) {
         sectionPersona: '角色人设',
         fieldRoomId: '直播间号',
         fieldRoomName: '直播间名',
+        roomOwner: '主播',
+        roomOnline: '在线',
+        roomLive: '直播中',
+        roomOffline: '未开播',
         fieldCredJson: '凭据 Cookie JSON',
         credSaved: '已登录 B 站',
         credNone: '未登录，读不到弹幕',
@@ -2316,6 +2322,7 @@ function renderQrSvg(text, size) {
         qrScanTip: '打开 B 站 App → 右上角扫一扫',
         qrExpired: '二维码已过期，请刷新',
         fieldPython: 'Python 路径',
+        pythonAuto: '已自动检测到可用解释器',
         fieldVoice: '音色',
         fieldRate: '语速',
         fieldPitch: '音调',
@@ -2427,6 +2434,8 @@ function renderQrSvg(text, size) {
         missingBlocking: 'Required items are still missing',
         save: 'Save',
         saved: 'Saved',
+        browse: 'Browse…',
+        pickFailed: 'Failed to pick path',
         sectionRoom: 'Room (required)',
         sectionCred: 'Bilibili credential (optional)',
         sectionVoice: 'Voice (optional)',
@@ -2434,6 +2443,10 @@ function renderQrSvg(text, size) {
         sectionPersona: 'Persona',
         fieldRoomId: 'Room ID',
         fieldRoomName: 'Room name',
+        roomOwner: 'Host',
+        roomOnline: 'Online',
+        roomLive: 'Live',
+        roomOffline: 'Offline',
         fieldCredJson: 'Cookie JSON',
         credSaved: 'Bilibili signed in',
         credNone: 'Not signed in, danmaku unavailable',
@@ -2446,6 +2459,7 @@ function renderQrSvg(text, size) {
         qrScanTip: 'Open the Bilibili app → scan icon in the top right',
         qrExpired: 'QR code expired, please refresh',
         fieldPython: 'Python path',
+        pythonAuto: 'Auto-detected interpreter',
         fieldVoice: 'Voice',
         fieldRate: 'Rate',
         fieldPitch: 'Pitch',
@@ -2678,6 +2692,7 @@ function renderQrSvg(text, size) {
       const [doc, setDoc] = useState({ kind: '', text: '', loading: false, error: '' });
       const [docTick, setDocTick] = useState(0);
       const [qr, setQr] = useState({ qrcodeKey: '', url: '', status: 'idle', message: '' });
+      const [roomInfo, setRoomInfo] = useState(null);
       const qrTimer = useRef(null);
       const alive = useRef(true);
       const feedRef = useRef(null);
@@ -2741,6 +2756,11 @@ function renderQrSvg(text, size) {
         }
       }, []);
 
+      const flash = useCallback((message, type = 'success') => {
+        setNotice({ type, msg: message });
+        setTimeout(() => { if (alive.current) setNotice(null); }, 3200);
+      }, []);
+
       const stopQrPolling = useCallback(() => {
         if (qrTimer.current) { clearInterval(qrTimer.current); qrTimer.current = null; }
       }, []);
@@ -2754,6 +2774,7 @@ function renderQrSvg(text, size) {
             setQr((prev) => ({ ...prev, status: 'success', message: data.message || t('qrSuccess') }));
             reloadSetup();
             reloadState();
+            loadRoomInfo();
             flash(t('qrSuccess'), 'success');
           } else if (data.status === 'expired' || data.status === 'error') {
             stopQrPolling();
@@ -2762,7 +2783,7 @@ function renderQrSvg(text, size) {
             setQr((prev) => ({ ...prev, message: data.message || '' }));
           }
         } catch { /* 单次轮询失败，下一轮再试 */ }
-      }, [reloadSetup, reloadState, stopQrPolling, flash, t]);
+      }, [reloadSetup, reloadState, loadRoomInfo, stopQrPolling, flash, t]);
 
       const loadQr = useCallback(async () => {
         stopQrPolling();
@@ -2779,6 +2800,18 @@ function renderQrSvg(text, size) {
       }, [pollQr, stopQrPolling, t]);
 
       useEffect(() => () => { stopQrPolling(); }, [stopQrPolling]);
+
+      const config = setup?.config ?? state?.config ?? {};
+
+      const loadRoomInfo = useCallback(async () => {
+        if (!config.roomId) { setRoomInfo(null); return; }
+        try {
+          const data = await getJson('/room');
+          if (alive.current) setRoomInfo(data);
+        } catch { /* 拉不到不打断 */ }
+      }, [config.roomId]);
+
+      useEffect(() => { loadRoomInfo(); }, [loadRoomInfo]);
 
       useEffect(() => {
         if (tab !== 'setup') { stopQrPolling(); return; }
@@ -2805,11 +2838,6 @@ function renderQrSvg(text, size) {
           .catch((cause) => { if (!cancelled) setDoc({ kind: tab, text: '', loading: false, error: cause instanceof Error ? cause.message : String(cause) }); });
         return () => { cancelled = true; };
       }, [tab, docTick]);
-
-      const flash = useCallback((message, type = 'success') => {
-        setNotice({ type, msg: message });
-        setTimeout(() => { if (alive.current) setNotice(null); }, 3200);
-      }, []);
 
       const run = useCallback(async (name, action, payload) => {
         setBusy(name);
@@ -2861,7 +2889,6 @@ function renderQrSvg(text, size) {
       }, [state?.recent, tab]);
 
       const session = state?.session ?? null;
-      const config = setup?.config ?? state?.config ?? {};
       const diagnose = setup?.diagnose ?? null;
       const candidates = state?.candidates ?? [];
       const pending = state?.pendingCount ?? 0;
@@ -2871,6 +2898,8 @@ function renderQrSvg(text, size) {
       const watch = state?.watch ?? null;
       const danmaku = state?.danmaku ?? {};
       const pet = state?.pet ?? null;
+      const pyResolved = state?.pythonResolved ?? null;
+      const PY_SOURCE = { system: '系统 Python', venv: '内置 .venv', config: '手动配置', none: '未检测到' };
 
       const blockingFailed = diagnose?.summary?.blockingFailed ?? 0;
       const canStart = !session && blockingFailed === 0;
@@ -2890,6 +2919,31 @@ function renderQrSvg(text, size) {
         }),
       ]);
 
+      const pathField = (key, label, placeholder, mode) => {
+        const picking = busy === `pick-${key}`;
+        async function onBrowse() {
+          setBusy(`pick-${key}`);
+          try {
+            const result = await postAction('pick-path', { mode, title: label });
+            if (result?.picked?.path) setField(key, result.picked.path);
+          } catch (cause) {
+            flash(`${t('pickFailed')}：${cause instanceof Error ? cause.message : String(cause)}`, 'error');
+          } finally {
+            setBusy('');
+          }
+        }
+        return h('label', { key, className: 'wl-field wl-path' }, [
+          h('span', { key: 'l', className: 'wl-field-label' }, label),
+          h('span', { key: 'row', className: 'wl-path-row' }, [
+            h('input', {
+              key: 'i', type: 'text', className: 'wl-input', value: draft[key] ?? '',
+              placeholder, onChange: (e) => setField(key, e.target.value),
+            }),
+            h('button', { key: 'b', type: 'button', className: 'wl-btn sm', disabled: picking, onClick: onBrowse }, picking ? '…' : t('browse')),
+          ]),
+        ]);
+      };
+
       const selectField = (key, label, options) => h('label', { key, className: 'wl-field' }, [
         h('span', { key: 'l', className: 'wl-field-label' }, label),
         h('select', {
@@ -2905,33 +2959,6 @@ function renderQrSvg(text, size) {
         }),
         h('span', { key: 'l' }, label),
       ]);
-
-      /* ── 体检检查行 ── */
-      const jumpField = (field) => {
-        if (!field) return;
-        const cardMap = { roomId: 'card-room', pythonPath: 'card-voice', ttsCommand: 'card-voice', ttsModel: 'card-voice', ttsLanguage: 'card-voice', ttsInstruct: 'card-voice', ttsServerUrl: 'card-voice', ttsServerPy: 'card-voice', vtsPath: 'card-gear', vtubeDir: 'card-gear', obsPath: 'card-gear', livehimePath: 'card-gear', petBridgeUrl: 'card-link', filterSelf: 'card-link', dedupeSeconds: 'card-link', replyGapSec: 'card-link' };
-        const el = document.getElementById(cardMap[field]);
-        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      };
-
-      const checkRow = (item) => {
-        const mark = item.ok ? '✓' : item.blocking ? '✗' : '!';
-        const cls = item.ok ? 'ok' : item.blocking ? 'fail' : 'warn';
-        return h('div', { key: item.id, className: `wl-check ${cls}` }, [
-          h('span', { key: 'mark', className: 'wl-check-mark' }, mark),
-          h('div', { key: 'main', className: 'wl-check-main' }, [
-            h('div', { key: 'label', className: 'wl-check-label' }, [
-              h('span', { key: 'txt' }, item.label),
-              h('span', { key: 'tag', className: `wl-check-tag ${item.blocking ? 'req' : 'opt'}` }, item.blocking ? t('checkRequired') : t('checkOptional')),
-            ]),
-            h('div', { key: 'detail', className: 'wl-check-detail' }, item.detail),
-            item.hint ? h('div', { key: 'hint', className: 'wl-check-hint' }, item.hint) : null,
-          ]),
-          !item.ok && item.field ? h('button', {
-            key: 'jump', type: 'button', className: 'wl-btn sm', onClick: () => jumpField(item.field),
-          }, t('fill')) : null,
-        ]);
-      };
 
       /* ── 配置卡片 ── */
       const sectionCard = (id, title, desc, children, saveFields, sectionKey) => h('section', { key: id, id, className: 'wl-card' }, [
@@ -3065,17 +3092,23 @@ function renderQrSvg(text, size) {
       ])));
 
       /* ── 配置向导页 ── */
-      const setupChecks = diagnose?.checks ?? [];
       const setupBody = h('div', { className: 'wl-setup' }, [
         h('p', { key: 'desc', className: 'wl-hint' }, t('setupDesc')),
-        diagnose ? h('div', { key: 'summary', className: 'wl-summary' }, fill(t('prepareSummary'), diagnose.summary)) : null,
-        h('div', { key: 'checks', className: 'wl-checks' }, setupChecks.map(checkRow)),
 
         sectionCard('card-room', t('sectionRoom'), '', [
           h('div', { key: 'row', className: 'wl-fields' }, [
             textField('roomId', t('fieldRoomId'), '例如 1234567', 'number'),
             textField('roomName', t('fieldRoomName'), '直播标题（可选）'),
           ]),
+          roomInfo ? h('div', { key: 'info', className: 'wl-room-info' }, [
+            h('div', { key: 'title', className: 'wl-room-info-title' }, roomInfo.title || '（无标题）'),
+            h('div', { key: 'meta', className: 'wl-muted' }, [
+              `${t('roomOwner')} ${roomInfo.owner ?? '—'}`,
+              `${t('roomOnline')} ${roomInfo.online ?? 0}`,
+              roomInfo.area || '—',
+              roomInfo.liveStatus ? t('roomLive') : t('roomOffline'),
+            ].join(' · ')),
+          ]) : null,
         ], { roomId: draft.roomId, roomName: draft.roomName }, 'room'),
 
         sectionCard('card-cred', t('sectionCred'), t('credHint'), [
@@ -3103,7 +3136,7 @@ function renderQrSvg(text, size) {
             textField('pitch', t('fieldPitch'), '+4Hz'),
           ]),
           draft.ttsBackend === 'command' ? h('div', { key: 'cmd', className: 'wl-fields' }, [
-            textField('ttsCommand', t('fieldTtsCommand'), 'qwen3-tts 用的 python.exe 完整路径'),
+            textField('ttsCommand', t('fieldTtsCommand'), '可选：留空自动用内置脚本与已探测 Python'),
             selectField('ttsOutFormat', t('fieldTtsOutFormat'), [['auto', 'auto'], ['mp3', 'mp3'], ['wav', 'wav']]),
             textField('ttsModel', t('fieldTtsModel'), '模型本地目录或 ModelScope/HF 仓库 id'),
             textField('ttsLanguage', t('fieldTtsLanguage'), 'Chinese'),
@@ -3120,7 +3153,14 @@ function renderQrSvg(text, size) {
             ]),
             textField('ttsInstruct', t('fieldTtsInstruct'), '可选：音色/情绪风格描述（仅 1.7B 模型支持）'),
             checkField('ttsStdin', t('fieldTtsStdin')),
-          ]) : textField('pythonPath', t('fieldPython'), 'python.exe 完整路径'),
+          ]) : h('label', { key: 'py', className: 'wl-field' }, [
+            h('span', { key: 'l', className: 'wl-field-label' }, t('fieldPython')),
+            h('input', {
+              key: 'i', className: 'wl-input', value: draft.pythonPath ?? '',
+              placeholder: 'python.exe 完整路径', onChange: (e) => setField('pythonPath', e.target.value),
+            }),
+            pyResolved?.path ? h('span', { key: 'auto', className: 'wl-muted' }, `${t('pythonAuto')}：${pyResolved.path}（${PY_SOURCE[pyResolved.source] || pyResolved.source}）`) : null,
+          ]),
         ], {
           ttsBackend: draft.ttsBackend, voice: draft.voice, rate: draft.rate, pitch: draft.pitch,
           pythonPath: draft.pythonPath, ttsCommand: draft.ttsCommand, ttsArgs: draft.ttsArgs,
@@ -3131,10 +3171,10 @@ function renderQrSvg(text, size) {
 
         sectionCard('card-gear', t('sectionGear'), '', [
           h('div', { key: 'row', className: 'wl-fields' }, [
-            textField('vtubeDir', t('fieldVtubeDir'), '嘴型驱动脚本目录'),
-            textField('vtsPath', t('fieldVtsPath'), 'VTube Studio 程序路径'),
-            textField('obsPath', t('fieldObsPath'), 'obs64.exe 路径'),
-            textField('livehimePath', t('fieldLivehimePath'), 'livehime.exe 路径'),
+            pathField('vtubeDir', t('fieldVtubeDir'), '嘴型驱动脚本目录', 'dir'),
+            pathField('vtsPath', t('fieldVtsPath'), 'VTube Studio 程序路径', 'file'),
+            pathField('obsPath', t('fieldObsPath'), 'obs64.exe 路径', 'file'),
+            pathField('livehimePath', t('fieldLivehimePath'), 'livehime.exe 路径', 'file'),
           ]),
           h('div', { key: 'actions', className: 'wl-actions' }, [
             h('button', {
@@ -3146,7 +3186,10 @@ function renderQrSvg(text, size) {
               },
             }, busy === 'stage' ? '…' : t('stageBtn')),
           ]),
-        ], null, 'gear'),
+        ], {
+          vtubeDir: draft.vtubeDir, vtsPath: draft.vtsPath,
+          obsPath: draft.obsPath, livehimePath: draft.livehimePath,
+        }, 'gear'),
 
         sectionCard('card-link', t('sectionLink'), t('linkHint'), [
           h('div', { key: 'row', className: 'wl-fields' }, [
@@ -3197,8 +3240,6 @@ function renderQrSvg(text, size) {
             : h('p', { key: 'none', className: 'wl-muted' }, t('noEvents'))),
         ]);
       } else if (tab === 'prepare') {
-        const required = diagnose?.checks?.filter((item) => !item.optional) ?? [];
-        const optional = diagnose?.checks?.filter((item) => item.optional) ?? [];
         body = h('div', { className: 'wl-prepare' }, [
           h('p', { key: 'hint', className: 'wl-hint' }, t('prepareHint')),
           h('div', { key: 'actions', className: 'wl-actions' }, [
@@ -3212,17 +3253,6 @@ function renderQrSvg(text, size) {
               onClick: () => run('watch', 'watch', { step: watch?.running ? 'stop' : 'start' }),
             }, watch?.running ? t('watchStop') : t('watchStart')),
             h('button', { key: 'diag', type: 'button', className: 'wl-btn', disabled: !diagnose, onClick: reloadSetup }, t('diagnoseBtn')),
-          ]),
-          diagnose ? h('p', { key: 'sum', className: 'wl-summary' }, fill(t('prepareSummary'), diagnose.summary)) : null,
-          h('div', { key: 'groups', className: 'wl-check-groups' }, [
-            required.length ? h('div', { key: 'req', className: 'wl-check-group' }, [
-              h('div', { key: 'gh', className: 'wl-check-group-title' }, t('groupRequired')),
-              h('div', { key: 'list', className: 'wl-checks' }, required.map(checkRow)),
-            ]) : null,
-            optional.length ? h('div', { key: 'opt', className: 'wl-check-group' }, [
-              h('div', { key: 'gh', className: 'wl-check-group-title' }, t('groupOptional')),
-              h('div', { key: 'list', className: 'wl-checks' }, optional.map(checkRow)),
-            ]) : null,
           ]),
         ]);
       } else if (tab === 'candidates') {
@@ -3386,9 +3416,15 @@ function renderQrSvg(text, size) {
 .wl-field-label{font-size:11px;color:var(--wl-text-2)}
 .wl-input{box-sizing:border-box;border:1px solid var(--wl-line);background:rgba(13,18,44,.6);color:var(--wl-text);border-radius:10px;padding:9px 11px;font:inherit;font-size:13px;width:100%;transition:border-color .15s,box-shadow .15s}
 .wl-input::placeholder{color:var(--wl-text-3)}
+.wl-path-row{display:flex;gap:8px;align-items:center}
+.wl-path-row .wl-input{flex:1;min-width:0}
+.wl-path-row .wl-btn{flex:none}
 .wl-input:focus{border-color:var(--wl-brand);box-shadow:0 0 0 3px rgba(109,139,255,.18),0 0 14px rgba(109,139,255,.22);outline:none}
 .wl-textarea{resize:vertical;font-family:inherit;line-height:1.6}
 .wl-cred-state{font-size:12px;border-radius:9px;padding:7px 10px;border:1px solid transparent}
+.wl-room-info{margin-top:10px;display:flex;flex-direction:column;gap:4px;padding:9px 11px;border:1px solid var(--wl-line);border-radius:10px;background:rgba(13,18,44,.4)}
+.wl-room-info-title{font-size:13px;color:var(--wl-text);font-weight:600}
+.wl-room-info .wl-muted{font-size:11px;color:var(--wl-text-2)}
 .wl-cred-state.ok{color:var(--wl-success);background:color-mix(in srgb,var(--wl-success) 12%,transparent)}
 .wl-cred-state.warn{color:var(--wl-warn);background:color-mix(in srgb,var(--wl-warn) 12%,transparent)}
 

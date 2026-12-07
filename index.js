@@ -22,13 +22,33 @@ import { createTools } from './lib/tools.js';
 import { createPetBridge } from './lib/petBridge.js';
 import { createBiliLogin } from './lib/biliLogin.js';
 import { registerHttp } from './lib/http.js';
+import { resolvePython } from './lib/pythonResolve.js';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const PLUGIN_DIR = path.dirname(fileURLToPath(import.meta.url));
 
 export const name = 'whale-live';
 export const inject = ['tools'];
 
-export async function apply(ctx, config = {}) {
+export function apply(ctx, config = {}) {
   const configStore = createConfigStore(config);
   const settings = configStore.settings;
+
+  // 探测可用 Python：配置 > 系统 Python > 插件内 .venv。探测在后台完成，
+  // 不阻塞插件激活；结果回填到共享对象，运行时兜底与体检/前端读取最新值。
+  const pythonResolved = { path: String(settings.pythonPath || ''), source: settings.pythonPath ? 'config' : 'none', version: '' };
+  settings.__pythonResolved = pythonResolved;
+  resolvePython(settings, PLUGIN_DIR)
+    .then((resolved) => {
+      pythonResolved.path = resolved.path;
+      pythonResolved.source = resolved.source;
+      pythonResolved.version = resolved.version;
+      if (!String(settings.pythonPath || '').trim() && resolved.path) {
+        try { configStore.save({ pythonPath: resolved.path }); } catch { /* 回填失败不阻断 */ }
+      }
+    })
+    .catch(() => { /* 探测失败保持 none */ });
 
   const store = createStore(settings);
   store.ensure();
