@@ -11,7 +11,7 @@
 | Windows | 插件声明 `os: [win32]` | 装不上 |
 | DSH `>=0.2.1-rc.2`、Node `>=20` | 兼容性约束 | 装不上 |
 | 你自己的 B 站直播间号 | 连弹幕（**必需**） | 没填不能开播 |
-| 你自己的 B 站登录凭据 JSON | 读弹幕（可选） | 不读弹幕，可正常开播 |
+| B 站扫码登录态 | 读弹幕（可选） | 不读弹幕，可正常开播 |
 | Python + `edge-tts` | 说话（默认后端，可选） | 静音开播，其余照常 |
 | qwen3-tts 本地环境（可选） | 说话（可选后端，面板切到 command；常驻服务，模型只加载一次） | 不影响开播；播放仍需 Python |
 | dsh-pet 桌宠（可选） | 形象联动，接收开播/弹幕/播报事件 | 不装则插件独立运行 |
@@ -34,28 +34,28 @@ dsh plugin --profile desktop add .
 
 ## 三、开播流程（全程在面板里，不改配置文件）
 
-1. 左侧栏进入「直播台」，默认就是**开播向导**。
+1. 左侧栏进入「直播台」，未开播直接是配置向导页（无多余页签）。
 2. 顶部体检自动跑一遍，把项目分成**必需 / 可选**：
    - **必需**：数据目录、直播间号。缺了「一键开播」按钮禁用，并引导你填。
    - **可选**：B 站凭据、Python/edge-tts、VTS、嘴型驱动、OBS、直播姬。缺了不阻断，面板给路径提示和拉起按钮。
 3. 在对应卡片里填写，点**保存**即落到 `<dataDir>/config.json` 并热生效，不用重启、不碰 `cordis.patch.yml`：
-   - **直播间**：房号、房间名。
-   - **B 站凭据**：浏览器登录 B 站后导出 cookie（`SESSDATA` / `bili_jct` / `buvid3` / `DedeUserID`），粘贴 JSON 文本即可；插件落盘成 `credential.json`，不打包、不代登录、不上传。
-   - **语音**：选后端（edge-tts 默认 / qwen3-tts）。edge 后端填 Python 路径、音色、语速、音调；qwen3 后端填模型目录/仓库 id、音色、语言、常驻服务地址与拉起服务用的 venv `python.exe`（开播自动拉起，模型只加载一次），参数模板占位 `{text}` `{voice}` `{out}` `{model}` `{language}` `{instruct}`。缺 edge-tts 时提示 `pip install edge-tts`。
-   - **皮套与推流**：嘴型驱动目录、VTS / OBS / 直播姬路径；「拉起设备」只准备好软件，不推流。
+   - **直播间**：房号、房间名（只读，扫码登录后自动带出自身直播间）。
+   - **B 站凭据**：面板内弹出 B 站二维码，手机 App 扫码确认即可；登录态落盘成本机 `credential.json`，不打包、不代注册、不上传。登录成功后自动回填自己的直播间号与标题，失败不阻断登录。
+   - **语音**：选后端（edge-tts 默认 / qwen3-tts）。edge 后端填 Python 路径（缺省时自动探测可用解释器并回填）、音色、语速、音调；qwen3 后端填模型目录/仓库 id、音色、语言、常驻服务地址与拉起服务用的 venv `python.exe`（开播自动拉起，模型只加载一次），参数模板占位 `{text}` `{voice}` `{out}` `{rate}` `{pitch}` `{model}` `{language}` `{instruct}`。缺 edge-tts 时提示 `pip install edge-tts`。
+   - **皮套与推流**：嘴型驱动目录、VTS / OBS / 直播姬路径；这些路径字段只读，点「浏览…」弹系统原生对话框选择回填。「拉起设备」只准备好软件，不推流。
    - **联动与监听**：是否联动 dsh-pet 桌宠、桌宠 id 与地址（留空同源）；弹幕加固——过滤本人发言、去重窗口、同一用户被叫醒的最小间隔。
    - **角色人设**：名字、称呼、说话方式、边界。
-4. 必需项齐了，点**「一键开播」**：后端开场、prime 弹幕源，进入直播台流水页。
+4. 必需项齐了，点**「一键开播」**：后端开场、prime 弹幕源，进入直播台流水页；同时向当前 DSH 会话投递一条直播背景图需求（主舞台区 + 弹幕区预留位，Live2D 站位在弹幕区旁），由模型自行决定是否绘制——插件不接出图渠道、不兜底出图。
 
 > `cordis.patch.yml` 只是出厂默认值；日常改配置都在面板里完成，不需要手编 yml。
 
 ## 四、面板界面
 
-**未开播（向导态）**
+**未开播（配置态）**
 
 - 顶栏：标题、房间/音色；主按钮「一键开播」（必需项未齐时禁用并提示缺什么）；次要操作「停止播报 / 拉起皮套 / 刷新」。
 - 体检概览：通过数、必需待修、可选缺失；每条检查项带「去填写」跳转。
-- 分组配置卡片：直播间 / 凭据 / 语音 / 皮套与推流 / 人设。
+- 分组配置卡片：直播间 / 凭据 / 语音 / 皮套与推流 / 人设；房号、标题与各路径字段只读，路径经「浏览…」原生弹窗选择回填。
 
 **已开播（直播态）**
 
@@ -64,14 +64,14 @@ dsh plugin --profile desktop add .
 - **准备台**：拉起设备、监听弹幕开关、刷新自检；清单按必备 / 可选分组。
 - **记忆候选**：待定按重要度排序带重要度条；已处理单独分组；可「留存 / 退回」。
 - **意识卡 / 观察日记**：人设文档阅读页，字数与更新时间，可刷新、失败可重试。
-- **设置**：随时回到向导改配置，保存热生效。
+- **设置**：随时回到配置页改配置，保存热生效。
 - **反馈条**：操作结果顶部弹出，区分成功 / 失败 / 警告，可手动关闭。
 
 ## 五、工具（模型侧，不变）
 
 | 工具 | 作用 |
 | --- | --- |
-| `whale_live` | `open` 开场 / `listen` 等弹幕 / `note` 记一笔 / `close` 下播 / `propose`·`memory_list`·`commit`·`reject` 管候选 / `avatar` 皮套 / `stage` 架设备 / `diagnose` 自检 / `read`·`status` |
+| `whale_live` | `open` 开场（并向会话投递背景图需求）/ `listen` 等弹幕 / `note` 记一笔 / `close` 下播 / `propose`·`memory_list`·`commit`·`reject` 管候选 / `avatar` 皮套 / `stage` 架设备 / `diagnose` 自检 / `read`·`status` |
 | `whale_say` | 念一句（后端 edge-tts / 命令行 TTS，可停） |
 
 入忆候选只是排队：面板和 `commit` 都**不会**替你写记忆，真正写要模型自己调 `cortex_write`（装了 cortex 的话）。
@@ -82,7 +82,7 @@ dsh plugin --profile desktop add .
 
 ```
 config.json          面板保存的配置覆盖值（新增）
-credential.json      粘贴的 B 站凭据（新增，可选）
+credential.json      扫码登录保存的 B 站凭据（可选）
 意识.md              核心经历与性格（可手改）
 观察日记.md          按天、按观众记的观察
 场次/<id>/           每场记录（meta.json / 直播.jsonl / 会话.md）
@@ -92,7 +92,8 @@ credential.json      粘贴的 B 站凭据（新增，可选）
 ## 七、边界与声明
 
 - **不推流**：只负责场次、弹幕、说话与皮套，推流仍由 OBS / 直播姬负责。
-- **不代登录**：没有内置账号，凭据是你自己粘贴的内容。
+- **不生成背景图**：开播只把背景图需求投递给会话；模型有画图能力就自己画，没有就跳过。插件不接文生图渠道、不保存背景图、不做 OBS 场景布局。
+- **不代登录**：插件不内置账号；登录态由你本人在面板扫码授权获取，不代注册、不上传。
 - **不打包人设**：`意识.md` / `观察日记.md` 首次生成的是空模板。
 - 只在本机运行；除了 B 站接口与你显式配置的 TTS，没有其它出站请求。
 - **MIT**，见 `LICENSE`。
@@ -109,18 +110,23 @@ dsh-whale-liver/
 │   ├── config.js         # 配置持久化（config.json 覆盖出厂默认）
 │   ├── store.js          # 人设文档 / 场次 / 候选
 │   ├── bili.js           # B 站弹幕（只读，支持配置热更新）
+│   ├── biliLogin.js      # B 站 web 扫码登录（二维码 + 状态轮询）
 │   ├── voice.js          # 说话：edge / 命令行 TTS 后端 + MCI 播放
 │   ├── petBridge.js      # dsh-pet 事件桥接（可选，失败不打断直播）
 │   ├── avatar.js / vts.js# VTS 皮套状态与嘴型
 │   ├── stage.js          # 开播前拉起设备
 │   ├── diagnostics.js    # 体检：必需 / 可选 + 定位字段
+│   ├── nativeDialog.js   # 系统原生文件 / 目录选择对话框
+│   ├── pythonResolve.js  # Python 解释器探测与解析
+│   ├── watch.js          # 弹幕轮询 + 叫醒 Agent（模型侧 / 面板共用）
 │   ├── tools.js          # 模型工具
-│   └── http.js           # 同源 JSON API（/state /setup /config /doc /action）
+│   └── http.js           # 同源 JSON API（/state /setup /config /doc /action /bili/qrcode）
 ├── runtime/              # say.py / vts_reset.py / qwen3_tts_server.py / qwen3_tts_cli.py
 ├── scripts/              # check-env.ps1 只读自检
 ├── locale/               # zh / en 文案
 ├── test/                 # 契约测试
-└── docs/界面改版说明.md
+├── requirements.txt      # Python 依赖（edge-tts 等）
+└── docs/                 # 界面改版说明、pet 与 TTS 联动方案
 ```
 
 ## 九、开发自检
