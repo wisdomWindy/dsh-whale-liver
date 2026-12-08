@@ -105,7 +105,11 @@ dsh-whale-liver/
 ├── package.json          # 包声明与 dsh 段
 ├── cordis.patch.yml      # 出厂默认配置（日常改面板即可）
 ├── index.js              # Host 半：装配 store / 弹幕 / 语音 / 皮套 / 工具 / API
-├── client.js             # 前端面板：一键开播向导 + 直播台
+├── client.js             # 前端主入口：Panel 组件 + apply 装配（异步物化 chunk）
+├── client.qrcode.js      # chunk：QR 生成算法 + SVG 渲染（自包含，不依赖 React）
+├── client.locale.js      # chunk：音色预设列表 + 中英文案字典（纯数据）
+├── client.theme.js        # chunk：蓝紫科技玻璃主题样式表
+├── client.widgets.js      # chunk：格式化/请求工具 + 图标 + 流水事件行组件
 ├── lib/
 │   ├── config.js         # 配置持久化（config.json 覆盖出厂默认）
 │   ├── store.js          # 人设文档 / 场次 / 候选
@@ -132,6 +136,6 @@ dsh-whale-liver/
 ## 九、开发自检
 
 ```powershell
-npm run check   # 语法检查 index.js / client.js
+npm run check   # 语法检查 index.js / client.js 及各 client.*.js chunk
 npm test        # 跑契约测试
 ```

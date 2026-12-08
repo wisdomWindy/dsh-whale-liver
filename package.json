@@ -15,6 +15,7 @@
   "files": [
     "index.js",
     "client.js",
+    "client.*.js",
     "lib",
     "runtime",
     "scripts",
@@ -54,7 +55,7 @@
     "win32"
   ],
   "scripts": {
-    "check": "node --check index.js && node --check client.js",
+    "check": "node --check index.js && node --check client.js && node --check client.qrcode.js && node --check client.locale.js && node --check client.theme.js && node --check client.widgets.js",
     "test": "node --test test/*.test.mjs"
   },
   "keywords": [
